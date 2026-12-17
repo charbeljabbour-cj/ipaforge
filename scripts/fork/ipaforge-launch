@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Fork: IPAForge launcher for Linux (Hyprland/Wayland). Software rendering on X11 avoids Chromium GPU crashes,
+# GNOME Keyring keeps the Apple ID between launches, and the output goes to a log for diagnosis.
+# LOG_LEVEL=debug shows device traffic (mDNS matching, tunnel, services).
+APP="${IPAFORGE_APPIMAGE:-$HOME/Applications/IPAForge-src-x86_64.AppImage}"
+LOG="$HOME/.local/state/ipaforge/ipaforge.log"
+mkdir -p "$(dirname "$LOG")"
+[ -f "$LOG" ] && [ "$(stat -c%s "$LOG")" -gt 5000000 ] && mv -f "$LOG" "$LOG.1"
+echo "=== $(date -Is) launching $APP" >> "$LOG"
+unset ELECTRON_RUN_AS_NODE
+export LOG_LEVEL="${LOG_LEVEL:-info}"
+exec "$APP" --password-store=gnome-libsecret --disable-gpu --disable-gpu-compositing \
+  --ozone-platform=x11 --enable-logging=stderr "$@" >> "$LOG" 2>&1

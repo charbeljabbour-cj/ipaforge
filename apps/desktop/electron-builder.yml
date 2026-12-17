@@ -29,9 +29,11 @@ artifactName: ${productName}-${version}-${os}-${arch}.${ext}
 # the update metadata (latest.yml, latest-mac.yml, latest-linux*.yml) the release workflow attaches.
 afterSign: build/after-sign.mjs
 
+# Fork: update checks look at this fork's releases, so an upstream build (without the fork's iOS 27 changes) is never
+# offered in its place. See FORK.md.
 publish:
   provider: github
-  owner: IPAForge
+  owner: charbeljabbour-cj
   repo: ipaforge
   releaseType: prerelease
 

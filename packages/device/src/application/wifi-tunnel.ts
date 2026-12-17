@@ -75,13 +75,25 @@ const remotePairingPort = async (
   } finally {
     await socket.close()
   }
-  if (port === undefined)
-    throw unreachable(
-      device.udid,
-      'its remote pairing was not found on the network'
-    )
-  return port
+  if (port !== undefined) {
+    knownPorts.set(device.udid, port)
+    return port
+  }
+  // Local addition: an advert that didn't answer within the search isn't a device that's gone (iOS 27 often answers
+  // late). Its last known port, else the usual one, is tried; a wrong guess fails fast on connect.
+  const fallback = knownPorts.get(device.udid) ?? DEFAULT_REMOTE_PAIRING_PORT
+  logger.debug('remote pairing advert not heard; trying its usual port', {
+    device: device.udid.slice(-4),
+    port: fallback
+  })
+  return fallback
 }
+
+/** The port each device's remote pairing advert gave last, for when a search doesn't hear it in time. */
+const knownPorts = new Map<string, number>()
+
+/** The port iOS's remote pairing listens on, as far as seen. */
+const DEFAULT_REMOTE_PAIRING_PORT = 49152
 
 const connectTo = (
   ctx: DeviceContext,

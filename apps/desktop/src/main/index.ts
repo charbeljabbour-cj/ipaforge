@@ -24,6 +24,7 @@ import electronUpdater from 'electron-updater'
 import { createFileDownloadStore } from '@desktop/main/adapters/file-download-store.ts'
 import { createNodeHttpClient } from '@desktop/main/adapters/http-client.ts'
 import { createDesktopEngine } from '@desktop/main/engine.ts'
+import { importRemotePairings } from '@desktop/main/import-remote-pairing.ts'
 import { createMainLogging, type MainLogging } from '@desktop/main/logger.ts'
 import { createIpaChooser } from '@desktop/main/rpc/choose-ipas.ts'
 import { createSaveFolderChooser } from '@desktop/main/rpc/choose-save-folder.ts'
@@ -54,6 +55,7 @@ const createEngineConnector = ({ logger, logs }: MainLogging) => {
     platform: process.platform,
     logger
   })
+  void importRemotePairings(dataDir, secrets, logger)
   const engine = createDesktopEngine({ secrets, dataDir, logger })
   const resolveIpa = createIpaResolver({
     http: createNodeHttpClient(),

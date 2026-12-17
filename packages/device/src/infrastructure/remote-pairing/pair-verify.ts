@@ -84,17 +84,22 @@ export const pairVerify = async (
     throw notAccepted("the device's proof doesn't open")
   }
   const deviceIdentifier = requireTlv(device, TlvType.Identifier, 'identifier')
-  if (utf8Decode(deviceIdentifier) !== record.deviceIdentifier)
-    throw notAccepted('another device answered')
-  const signed = concatBytes([deviceKey, deviceIdentifier, hostKey])
-  if (
-    !ed25519.verify(
-      requireTlv(device, TlvType.Signature, 'signature'),
-      signed,
-      record.devicePublicKey
+  // Local addition: a pairing imported from another tool (iOS 27 device-initiated pairing) carries no device key,
+  // marked all-zero; the device's identity can't be checked then, only proven by it opening the tunnel with us.
+  const knowsDevice = record.devicePublicKey.some((byte) => byte !== 0)
+  if (knowsDevice) {
+    if (utf8Decode(deviceIdentifier) !== record.deviceIdentifier)
+      throw notAccepted('another device answered')
+    const signed = concatBytes([deviceKey, deviceIdentifier, hostKey])
+    if (
+      !ed25519.verify(
+        requireTlv(device, TlvType.Signature, 'signature'),
+        signed,
+        record.devicePublicKey
+      )
     )
-  )
-    throw notAccepted("the device's signature doesn't match the pairing")
+      throw notAccepted("the device's signature doesn't match the pairing")
+  }
 
   // M3 → M4: this computer's proof; an error record (raised by `exchange`) means it isn't known any more.
   await step(

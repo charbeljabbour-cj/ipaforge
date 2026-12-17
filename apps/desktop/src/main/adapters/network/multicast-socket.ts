@@ -59,10 +59,16 @@ export const openMulticast = async (): Promise<MulticastSocket> => {
 
   return {
     send: async (bytes) => {
-      const addresses = lanAddresses()
-      const results = await Promise.allSettled(
-        addresses.map((address) => sendOn(socket, bytes, address))
-      )
+      // One interface at a time: the multicast interface is socket-wide state, and `send` hands the datagram to
+      // the kernel asynchronously, so sending concurrently would put every copy out of the last interface set.
+      const results: PromiseSettledResult<void>[] = []
+      for (const address of lanAddresses())
+        results.push(
+          await sendOn(socket, bytes, address).then(
+            () => ({ status: 'fulfilled', value: undefined }) as const,
+            (reason: unknown) => ({ status: 'rejected', reason }) as const
+          )
+        )
       const failure = results.find(
         (result): result is PromiseRejectedResult =>
           result.status === 'rejected'

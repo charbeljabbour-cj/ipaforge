@@ -32,6 +32,8 @@ install -m755 "$ROOT/scripts/fork/ipaforge-launch" "$LAUNCHER"
 echo "installed IPAForge $VERSION to $TARGET"
 
 if $was_running; then
-  setsid -f "$LAUNCHER" >/dev/null 2>&1 < /dev/null
+  # A transient user unit, not a child of this shell: if the caller's session ends, the AppImage runtime
+  # that mounts the app would go with it and the app would die with SIGBUS.
+  systemd-run --user --collect --quiet --unit="ipaforge-$(date +%s)" "$LAUNCHER"
   echo "restarted IPAForge"
 fi

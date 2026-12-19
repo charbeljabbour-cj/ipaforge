@@ -1,10 +1,10 @@
 // Fork: the RPC Transport over a Unix domain socket, for the control socket (`serve-control.ts`) and its command line
-// (`scripts/ipaforge-ctl.ts`). Each message is one frame: a 4-byte big-endian length, then the message serialized by
-// V8's structured-clone serializer, which keeps exactly what a MessagePort keeps (Maps, Dates, bytes) and refuses
+// (`scripts/ipaforge-ctl.ts`). Each message is one frame: a 4-byte big-endian length, then the message as UTF-8 JSON
+// in the tagged form of `wire-codec.ts`, which keeps what a MessagePort keeps (Maps, Dates, bytes) and refuses
 // functions the same way.
 import type { Socket } from 'node:net'
-import { deserialize, serialize } from 'node:v8'
 
+import { fromWireJson, toWireJson } from '@desktop/main/control/wire-codec.ts'
 import type { Transport } from '@ipaforge/rpc'
 
 const HEADER_BYTES = 4
@@ -31,7 +31,7 @@ export const createFrameReader = () => {
 }
 
 export const encodeFrame = (message: unknown): Buffer => {
-  const body = serialize(message)
+  const body = Buffer.from(JSON.stringify(toWireJson(message)), 'utf8')
   const header = Buffer.alloc(HEADER_BYTES)
   header.writeUInt32BE(body.length, 0)
   return Buffer.concat([header, body])
@@ -60,7 +60,7 @@ export const socketTransport = (socket: Socket): Transport => {
     for (const frame of frames) {
       let message: unknown
       try {
-        message = deserialize(frame)
+        message = fromWireJson(JSON.parse(frame.toString('utf8')))
       } catch {
         socket.destroy()
         return

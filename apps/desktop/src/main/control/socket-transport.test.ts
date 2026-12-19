@@ -88,3 +88,45 @@ describe('serveControl', () => {
     }
   })
 })
+
+describe('wire codec', () => {
+  it('round-trips what a MessagePort carries', async () => {
+    const { fromWireJson, toWireJson } = await import(
+      '@desktop/main/control/wire-codec.ts'
+    )
+    const cause = new Error('inner')
+    const error = Object.assign(new Error('outer', { cause }), {
+      code: 'device.not_found',
+      data: { udid: 'x' }
+    })
+    const value = {
+      date: new Date(5),
+      bytes: new Uint8Array([0, 255]),
+      map: new Map<unknown, unknown>([[1, new Set(['a'])]]),
+      big: 12n,
+      list: [undefined, null, 'x'],
+      tricky: { $t: 'date', v: 1 },
+      error
+    }
+    const back = fromWireJson(
+      JSON.parse(JSON.stringify(toWireJson(value)))
+    ) as typeof value
+    expect(back.date).toEqual(new Date(5))
+    expect(back.bytes).toEqual(new Uint8Array([0, 255]))
+    expect(back.map).toEqual(new Map([[1, new Set(['a'])]]))
+    expect(back.big).toBe(12n)
+    expect(back.list).toEqual([undefined, null, 'x'])
+    expect(back.tricky).toEqual({ $t: 'date', v: 1 })
+    expect(back.error).toBeInstanceOf(Error)
+    expect(back.error.message).toBe('outer')
+    expect((back.error as unknown as { code: string }).code).toBe(
+      'device.not_found'
+    )
+    expect((back.error.cause as Error).message).toBe('inner')
+  })
+
+  it('refuses functions, as structured clone does', async () => {
+    const { toWireJson } = await import('@desktop/main/control/wire-codec.ts')
+    expect(() => toWireJson({ f: () => 1 })).toThrow(TypeError)
+  })
+})

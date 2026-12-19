@@ -12,6 +12,7 @@ import type { CodeBundle } from '@signer/domain/bundle/types.ts'
 import { stringsOf } from '@signer/domain/dict.ts'
 import {
   APPLICATION_GROUPS,
+  HEALTHKIT,
   KEYCHAIN_ACCESS_GROUPS
 } from '@signer/domain/entitlements/names.ts'
 import { deviceFamiliesOf } from '@signer/domain/sideload/device-families.ts'
@@ -57,15 +58,17 @@ export const inspectedBundle = (
   name: bundleName(bundle)
 })
 
-/** The groups the main app declares, in its entitlements and its Info.plist. */
+/** The groups the main app declares, in its entitlements and its Info.plist, and whether it asks for HealthKit. */
 export const declaredGroups = (
   main: CodeBundle,
   entitlements: PlistDict | undefined
 ): Pick<
   IpaInspection,
-  'appGroups' | 'keychainAccessGroups' | 'altAppGroups'
-> => ({
-  appGroups: stringsOf(entitlements?.[APPLICATION_GROUPS]),
-  keychainAccessGroups: stringsOf(entitlements?.[KEYCHAIN_ACCESS_GROUPS]),
-  altAppGroups: altAppGroupsOf(main.infoPlist)
-})
+  'appGroups' | 'keychainAccessGroups' | 'altAppGroups' | 'healthKit'
+> =>
+  compact({
+    appGroups: stringsOf(entitlements?.[APPLICATION_GROUPS]),
+    keychainAccessGroups: stringsOf(entitlements?.[KEYCHAIN_ACCESS_GROUPS]),
+    altAppGroups: altAppGroupsOf(main.infoPlist),
+    healthKit: entitlements?.[HEALTHKIT] === true ? (true as const) : undefined
+  })

@@ -107,6 +107,32 @@ export const assignAppGroup = async (
   ])
 }
 
+/**
+ * Turns `features` on for the App ID. The update carries the App ID's other on/off features too, as AltSign does, so
+ * turning one on can't switch another off. Nothing is sent when every feature is already on.
+ */
+export const enableFeatures = async (
+  ctx: DeveloperContext,
+  team: Team,
+  appId: AppId,
+  features: readonly string[]
+): Promise<void> => {
+  const missing = features.filter((feature) => appId.features[feature] !== true)
+  if (missing.length === 0) return
+  const merged = new Map<string, boolean>()
+  for (const [feature, value] of Object.entries(appId.features))
+    if (typeof value === 'boolean') merged.set(feature, value)
+  for (const feature of features) merged.set(feature, true)
+  await ctx.teamRequest(team, 'updateAppId', [
+    ['appIdId', appId.id],
+    ...merged.entries()
+  ])
+  ctx.deps.logger.info('enabled App ID features', {
+    identifier: appId.identifier,
+    features: missing
+  })
+}
+
 /** The team's profile for an App ID, for the devices registered under `platform` (an Apple TV's is `tvos`). */
 export const downloadProfile = async (
   ctx: DeveloperContext,

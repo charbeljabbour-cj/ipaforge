@@ -42,6 +42,8 @@ export type Rule = (
 export type BundleIdentity = {
   readonly identifier: string
   readonly name: string
+  /** The bundle asks for HealthKit, so its App ID needs the HealthKit capability before its profile is made. */
+  readonly healthKit?: true
 }
 
 export type SideloadIdentityPlan = {
@@ -92,4 +94,6 @@ export type IpaInspection = {
   readonly keychainAccessGroups: readonly string[]
   /** `ALTAppGroups` in the main app's Info.plist. */
   readonly altAppGroups: readonly string[]
+  /** The main executable's entitlements ask for HealthKit. */
+  readonly healthKit?: true
 }

@@ -24,6 +24,8 @@ export type BundleRequest = {
   /** Bundle identifier after sideload renaming, e.g. `com.SideStore.SideStore.ABCDE12345`. */
   readonly identifier: string
   readonly name: string
+  /** Turn on the App ID's HealthKit capability, so the profile grants `com.apple.developer.healthkit`. */
+  readonly healthKit?: boolean
 }
 
 export type ProvisionRequest = {

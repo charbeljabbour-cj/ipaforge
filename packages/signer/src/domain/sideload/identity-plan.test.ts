@@ -54,6 +54,18 @@ describe('planSideloadIdentity', () => {
     ])
   })
 
+  it('marks only the main app for HealthKit when the app asks for it', () => {
+    const plan = planSideloadIdentity(inspection({ healthKit: true }), TEAM)
+    expect(plan.bundles[0]).toEqual({
+      identifier: `${MAIN}.${TEAM}`,
+      name: 'Example',
+      healthKit: true
+    })
+    expect(plan.bundles.slice(1).some((bundle) => 'healthKit' in bundle)).toBe(
+      false
+    )
+  })
+
   it('plans no app group when the app declares none', () => {
     const plan = planSideloadIdentity(inspection(), TEAM)
     expect(plan.appGroup).toBeUndefined()

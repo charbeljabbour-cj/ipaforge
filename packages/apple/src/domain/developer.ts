@@ -16,6 +16,9 @@ import { compact, ErrorCode } from '@ipaforge/kernel'
 /** Feature flag that enables App Groups on an App ID. */
 export const APP_GROUPS_FEATURE = 'APG3427HIY'
 
+/** Feature flag that enables HealthKit on an App ID. Free (personal) teams may turn it on. */
+export const HEALTHKIT_FEATURE = 'HK421J6T7P'
+
 /** Apple accepts only ASCII letters and digits in App ID and group names, and never an empty name. */
 export const normalizeAppIdName = (name: string): string => {
   const normalized = [...name]

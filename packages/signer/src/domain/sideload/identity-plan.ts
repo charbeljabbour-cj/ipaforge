@@ -25,7 +25,11 @@ export const planSideloadIdentity = (
     appGroups: new Map()
   }
   const bundles: BundleIdentity[] = [
-    { identifier: newMainBundleId, name: inspection.app.name },
+    compact({
+      identifier: newMainBundleId,
+      name: inspection.app.name,
+      healthKit: inspection.healthKit
+    }),
     ...inspection.nested.map((bundle) => ({
       identifier: rewriteNestedId(bundle.identifier, rewrite),
       name: bundle.name

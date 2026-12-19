@@ -5,6 +5,7 @@ import {
   assignAppGroup,
   createAppId,
   downloadProfile,
+  enableFeatures,
   ensureAppGroup,
   listAppIds
 } from '@apple/application/developer/app-ids.ts'
@@ -17,7 +18,11 @@ import type {
   ProvisionResult,
   ProvisionTask
 } from '@apple/application/developer/types.ts'
-import { planAppIds } from '@apple/domain/developer.ts'
+import {
+  APP_GROUPS_FEATURE,
+  HEALTHKIT_FEATURE,
+  planAppIds
+} from '@apple/domain/developer.ts'
 import type {
   AppId,
   AppIdPlan,
@@ -109,6 +114,31 @@ const assignGroupToAll = async (
   }
 }
 
+/**
+ * Turns HealthKit on for every bundle that asks for it, so its profile grants the entitlement. App Groups is named
+ * again for an app with a group: the App ID listing predates `assignGroupToAll`, which may just have turned it on.
+ */
+const enableHealthKit = async (
+  ctx: DeveloperContext,
+  team: Team,
+  bundles: readonly BundleRequest[],
+  appIds: ReadonlyMap<string, AppId>,
+  hasAppGroup: boolean,
+  counter: Counter
+): Promise<void> => {
+  const wanting = bundles.filter((bundle) => bundle.healthKit)
+  const features = hasAppGroup
+    ? [HEALTHKIT_FEATURE, APP_GROUPS_FEATURE]
+    : [HEALTHKIT_FEATURE]
+
+  for (const [index, bundle] of wanting.entries()) {
+    const appId = appIds.get(bundle.identifier)
+    if (!appId) continue
+    await enableFeatures(ctx, team, appId, features)
+    counter.done('app-ids', index + 1, wanting.length)
+  }
+}
+
 const downloadProfiles = async (
   ctx: DeveloperContext,
   team: Team,
@@ -157,6 +187,7 @@ export const provisionApp = async (
     TEAM_REQUESTS +
       plan.create.length +
       (request.appGroup ? bundles.length + 1 : 0) +
+      bundles.filter((bundle) => bundle.healthKit).length +
       bundles.length
   )
 
@@ -170,6 +201,15 @@ export const provisionApp = async (
       [...byIdentifier.values()],
       counter
     )
+
+  await enableHealthKit(
+    ctx,
+    team,
+    bundles,
+    byIdentifier,
+    request.appGroup !== undefined,
+    counter
+  )
 
   const profiles = await downloadProfiles(
     ctx,

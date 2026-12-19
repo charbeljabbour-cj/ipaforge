@@ -148,6 +148,32 @@ describe('inspectIpa', () => {
     expect(plan.appGroup).toBe(`group.${MAIN}.${TEAM}`)
   })
 
+  it('reports that the main executable asks for HealthKit', async () => {
+    const tree = fixtureAppTree()
+    const entitlements = createDict([
+      ['com.apple.developer.healthkit', true],
+      ['com.apple.developer.healthkit.access', []]
+    ])
+    setFile(
+      tree,
+      'Test',
+      await withEntitlements(fileAt(tree, 'Test'), entitlements),
+      0o755
+    )
+    const inspection = await inspectIpa(await ipaOf(tree))
+    expect(inspection.healthKit).toBe(true)
+    expect(planSideloadIdentity(inspection, TEAM).bundles[0]).toEqual({
+      identifier: `${MAIN}.${TEAM}`,
+      name: 'Test',
+      healthKit: true
+    })
+  })
+
+  it('reports no HealthKit when the entitlement is absent', async () => {
+    const inspection = await inspectIpa(await ipaOf(fixtureAppTree()))
+    expect('healthKit' in inspection).toBe(false)
+  })
+
   it('reports the declared device families and every slice of a universal executable', async () => {
     const tree = fixtureAppTree()
     setInfoKey(tree, 'UIDeviceFamily', [1, 2])

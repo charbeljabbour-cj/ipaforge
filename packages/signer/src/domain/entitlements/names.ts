@@ -4,6 +4,7 @@ export const APPLICATION_IDENTIFIER = 'application-identifier'
 export const TEAM_IDENTIFIER = 'com.apple.developer.team-identifier'
 export const KEYCHAIN_ACCESS_GROUPS = 'keychain-access-groups'
 export const APPLICATION_GROUPS = 'com.apple.security.application-groups'
+export const HEALTHKIT = 'com.apple.developer.healthkit'
 
 /** Xcode build variable for `<TEAMID>.`, sometimes left unexpanded in shipped entitlements. */
 export const APP_IDENTIFIER_PREFIX_VARIABLE = '$(AppIdentifierPrefix)'

@@ -26,6 +26,7 @@ On iOS 27 (tested on 27.2.1, iPhone 17 Pro):
 | When the device's `_remotepairing` advert isn't heard within the 3 s search, the tunnel tries the last known port, or 49152, instead of falling back to classic lockdown (which iOS 27 drops). | `packages/device/src/application/wifi-tunnel.ts` |
 | Update checks look at this fork's releases. Version `…-cj.N`. | `apps/desktop/electron-builder.yml`, `apps/desktop/package.json` |
 | Linux launcher and build/install script. | `scripts/fork/` |
+| An app whose entitlements ask for HealthKit gets the HealthKit capability (`HK421J6T7P`) turned on for its App ID before its profile is downloaded, so the profile grants `com.apple.developer.healthkit`. Upstream only turns on App Groups, so the signer dropped HealthKit and the app could never ask for Health access. Free accounts may use HealthKit. | `packages/signer/src/domain/sideload/`, `packages/apple/src/application/developer/` |
 
 ## Pair an iOS 27 device for Wi-Fi
 

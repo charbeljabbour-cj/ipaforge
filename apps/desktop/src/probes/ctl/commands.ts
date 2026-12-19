@@ -265,11 +265,34 @@ const logs: CtlCommand = async (ctx) => {
   return undefined
 }
 
-/** Any EngineClient method by name, its arguments as JSON: the escape hatch for what has no command of its own. */
+/** Resolves `a.b.c` on the client; returns the method's owner too, so it is called with the right `this`. */
+const resolveMethod = (
+  root: unknown,
+  path: string
+): { owner: unknown; fn: unknown } => {
+  const parts = path.split('.')
+  const name = parts.pop() ?? ''
+  const owner = parts.reduce<unknown>(
+    (at, part) =>
+      at !== null && typeof at === 'object'
+        ? (at as Readonly<Record<string, unknown>>)[part]
+        : undefined,
+    root
+  )
+  const fn =
+    owner !== null && typeof owner === 'object'
+      ? (owner as Readonly<Record<string, unknown>>)[name]
+      : undefined
+  return { owner, fn }
+}
+
+/** Any EngineClient method by name (dotted for nested ones, e.g. `logs.setLevel`), its arguments as JSON. */
 const call: CtlCommand = async (ctx) => {
   const [method, ...json] = ctx.args.rest
-  const target = ctx.client as unknown as Readonly<Record<string, unknown>>
-  const fn = method === undefined ? undefined : target[method]
+  const { owner, fn } =
+    method === undefined
+      ? { owner: undefined, fn: undefined }
+      : resolveMethod(ctx.client, method)
   if (typeof fn !== 'function')
     throw new Error(
       'usage: call <method> [json…]; unknown method ' + (method ?? '')
@@ -277,7 +300,7 @@ const call: CtlCommand = async (ctx) => {
   const result: unknown = await (
     fn as (...input: unknown[]) => Promise<unknown>
   ).apply(
-    ctx.client,
+    owner,
     json.map((j) => JSON.parse(j) as unknown)
   )
   printJson(result)

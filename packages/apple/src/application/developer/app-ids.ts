@@ -108,8 +108,9 @@ export const assignAppGroup = async (
 }
 
 /**
- * Turns `features` on for the App ID. The update carries the App ID's other on/off features too, as AltSign does, so
- * turning one on can't switch another off. Nothing is sent when every feature is already on.
+ * Turns `features` on for the App ID, sending only those, as `assignAppGroup` and AltStore do. Re-sending the App
+ * ID's other features fails on a free team when one of them is not open to it (Apple's 4100, "not eligible for this
+ * feature"). Nothing is sent when every feature is already on.
  */
 export const enableFeatures = async (
   ctx: DeveloperContext,
@@ -119,13 +120,9 @@ export const enableFeatures = async (
 ): Promise<void> => {
   const missing = features.filter((feature) => appId.features[feature] !== true)
   if (missing.length === 0) return
-  const merged = new Map<string, boolean>()
-  for (const [feature, value] of Object.entries(appId.features))
-    if (typeof value === 'boolean') merged.set(feature, value)
-  for (const feature of features) merged.set(feature, true)
   await ctx.teamRequest(team, 'updateAppId', [
     ['appIdId', appId.id],
-    ...merged.entries()
+    ...features.map((feature) => [feature, true] as const)
   ])
   ctx.deps.logger.info('enabled App ID features', {
     identifier: appId.identifier,

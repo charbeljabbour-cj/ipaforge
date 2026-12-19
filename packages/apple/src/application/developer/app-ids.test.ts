@@ -32,7 +32,7 @@ const appId = (features: PlistDict): AppId => ({
 })
 
 describe('enableFeatures', () => {
-  it('turns HealthKit on and keeps the other on/off features', async () => {
+  it("sends only the features it turns on, never the App ID's others", async () => {
     const { ctx, teamRequest } = context()
     await enableFeatures(
       ctx,
@@ -41,7 +41,7 @@ describe('enableFeatures', () => {
         createDict([
           ['gameCenter', true],
           ['push', false],
-          ['dataProtection', 'complete']
+          [APP_GROUPS_FEATURE, true]
         ])
       ),
       [HEALTHKIT_FEATURE, APP_GROUPS_FEATURE]
@@ -49,8 +49,6 @@ describe('enableFeatures', () => {
     expect(teamRequest).toHaveBeenCalledTimes(1)
     expect(teamRequest).toHaveBeenCalledWith(team, 'updateAppId', [
       ['appIdId', 'APPID1'],
-      ['gameCenter', true],
-      ['push', false],
       [HEALTHKIT_FEATURE, true],
       [APP_GROUPS_FEATURE, true]
     ])

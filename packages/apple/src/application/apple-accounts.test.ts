@@ -97,6 +97,34 @@ describe('resumeAccount', () => {
     )
   })
 
+  it("signs in again when the session's anisette server is down, before asking Apple anything", async () => {
+    const { services, signIn } = setup({ password: PASSWORD })
+    const appToken = vi.spyOn(services.tokens, 'appToken')
+    const check = vi.fn(async () => {
+      throw new IPAForgeError(ErrorCode.SessionExpired, {
+        data: { request: 'anisette', server: 'Example' }
+      })
+    })
+    const result = await resumeAccount(
+      { ...services, checkSessionServer: check },
+      ID
+    )
+
+    expect(result.kind).toBe('signed_in')
+    expect(check).toHaveBeenCalledWith(session)
+    expect(appToken).not.toHaveBeenCalled()
+    expect(signIn).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the session when its anisette server answers', async () => {
+    const { services, signIn } = setup({})
+    const check = vi.fn(async () => {})
+    expect(
+      await resumeAccount({ ...services, checkSessionServer: check }, ID)
+    ).toEqual({ kind: 'signed_in', session })
+    expect(signIn).not.toHaveBeenCalled()
+  })
+
   it('in the background, stops at a second factor without asking Apple to send a code', async () => {
     const { services, signIn, accounts } = setup({
       password: PASSWORD,

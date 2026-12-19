@@ -31,6 +31,12 @@ export type AnisetteServer = {
   readonly address: string
   /** `v3` (provisioning + get_headers) or `v1` (headers from `GET /`). Default v3. */
   readonly protocol?: 'v1' | 'v3'
+  /**
+   * Fork: SideStore's list says which Apple code the server runs: 2 macOS ADI, 1 Windows ADI, 0 the older ones
+   * (mostly the Android libraries, which Apple refuses to provision since late 2026). Absent for servers not from
+   * that list.
+   */
+  readonly kind?: number
 }
 
 /** Static headers Apple's 2FA and developer endpoints expect from an Xcode-like client. */

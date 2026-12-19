@@ -15,7 +15,13 @@ import type { AppleDeps } from '@apple/types.ts'
 import { compact, utf8Decode, utf8Encode } from '@ipaforge/kernel'
 
 const serverListSchema = z.looseObject({
-  servers: z.array(z.looseObject({ name: z.string().min(1), address: z.url() }))
+  servers: z.array(
+    z.looseObject({
+      name: z.string().min(1),
+      address: z.url(),
+      kind: z.number().int().optional()
+    })
+  )
 })
 
 /** The address without trailing slashes; a loop, not a regex, so a hostile address can't make it backtrack. */
@@ -79,7 +85,11 @@ const fetchRemoteServers = async (
 
     return httpsOnly(
       deps,
-      serverListSchema.parse(JSON.parse(utf8Decode(response.body))).servers
+      serverListSchema
+        .parse(JSON.parse(utf8Decode(response.body)))
+        .servers.map(({ name, address, kind }) =>
+          compact({ name, address, kind })
+        )
     )
   } catch (error) {
     deps.logger.warn(
@@ -99,7 +109,8 @@ const storedListSchema = z.object({
     z.object({
       name: z.string(),
       address: z.string(),
-      protocol: z.enum(['v1', 'v3']).optional()
+      protocol: z.enum(['v1', 'v3']).optional(),
+      kind: z.number().int().optional()
     })
   )
 })

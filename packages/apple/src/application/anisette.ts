@@ -2,6 +2,7 @@
 // then the last server that worked, then SideStore's list, then IPAForge's built-in backup, moving on when one
 // fails. Each server keeps its own provisioning state; a server that says "not provisioned" is re-provisioned once.
 
+import { automaticOrder } from '@apple/application/anisette/automatic-order.ts'
 import {
   addServer,
   choose,
@@ -29,7 +30,7 @@ import {
   getHeadersV3
 } from '@apple/infrastructure/anisette/v3.ts'
 import type { AppleDeps } from '@apple/types.ts'
-import { ErrorCode, IPAForgeError } from '@ipaforge/kernel'
+import { compact, ErrorCode, IPAForgeError } from '@ipaforge/kernel'
 
 export const createAnisetteService = (
   deps: AppleDeps,
@@ -47,8 +48,8 @@ export const createAnisetteService = (
 
   const servers = async (): Promise<AnisetteServer[]> =>
     (await serverEntries(catalog, await settings.load())).map(
-      ({ name, address, protocol }) =>
-        protocol ? { name, address, protocol } : { name, address }
+      ({ name, address, protocol, kind }) =>
+        compact({ name, address, protocol, kind })
     )
 
   /** The servers to try, in order: the chosen one alone, or Automatic's order. */
@@ -64,15 +65,12 @@ export const createAnisetteService = (
 
       return [listed ?? chosen]
     }
-    const all = await servers()
-    const lastGood = await states.lastGood()
-
-    return dedupe([
-      ...(preferred ? [preferred] : []),
-      ...custom,
-      ...all.filter((server) => server.address === lastGood),
-      ...all
-    ])
+    return automaticOrder({
+      preferred,
+      custom,
+      all: await servers(),
+      lastGood: await states.lastGood()
+    })
   }
 
   const health = async (server: AnisetteServer): Promise<ServerHealth> => {
@@ -107,7 +105,10 @@ export const createAnisetteService = (
       : fromV3(deps, states, server, signal)
 
   const get: AnisetteService['get'] = async (getOptions = {}) => {
-    const ordered = await candidates(getOptions.preferred)
+    // Fork: `only` pins one server with no failover (a session's own server, see session-anisette.ts).
+    const ordered = getOptions.only
+      ? [getOptions.only]
+      : await candidates(getOptions.preferred)
     const lastGood = await states.lastGood()
     const failures: { server: string; error: string }[] = []
     for (const server of ordered) {

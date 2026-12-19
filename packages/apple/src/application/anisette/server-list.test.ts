@@ -64,6 +64,16 @@ const setup = (secrets: SecretStore = memorySecrets()) => {
 }
 
 describe('remote anisette server list', () => {
+  it("keeps the kind SideStore's list gives each server, also in the saved copy", async () => {
+    const remote = setup()
+    const mac = { ...ONE, kind: 2 }
+    remote.answer([mac, TWO])
+    expect(await remote.list.current()).toEqual([mac, TWO])
+    const again = setup(remote.secrets)
+    again.answer(undefined)
+    expect(await again.list.current()).toEqual([mac, TWO])
+  })
+
   it('is fetched once and reused while fresh', async () => {
     const remote = setup()
     expect(await remote.list.current()).toEqual([ONE])

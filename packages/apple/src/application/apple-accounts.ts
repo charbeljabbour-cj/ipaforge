@@ -8,6 +8,7 @@ import {
 } from '@apple/application/app-token.ts'
 import { createDeveloperServices } from '@apple/application/developer.ts'
 import { runPreflight } from '@apple/application/preflight.ts'
+import { anisetteForSession } from '@apple/application/session-anisette.ts'
 import { createSignInService } from '@apple/application/sign-in.ts'
 import type {
   AccountStore,
@@ -43,6 +44,8 @@ const reuseSession = async (
     return undefined
   }
   try {
+    // Fork: a session whose anisette server is down can't be used without mixing machine identities.
+    await services.checkSessionServer?.(session)
     await services.tokens.appToken(session, XCODE_APP)
     await services.accounts.update(id, {
       health: { lastSuccessAt: services.deps.clock.now().toISOString() }
@@ -55,6 +58,7 @@ const reuseSession = async (
       account: id,
       code: error.code,
       request: error.data?.request,
+      server: error.data?.server,
       gsaCode: error.data?.gsaCode,
       hsc: error.data?.hsc
     })
@@ -116,7 +120,10 @@ export const createAppleAccounts = (
     deps,
     accounts,
     tokens,
-    signIn: signInService
+    signIn: signInService,
+    checkSessionServer: async (session) => {
+      await anisetteForSession(anisette, session)
+    }
   }
 
   return {

@@ -72,6 +72,8 @@ export type AnisetteService = {
   /** Headers and client identity from the first server that works. */
   get(options?: {
     readonly preferred?: AnisetteServer
+    /** Fork: this server alone, never another (a session must keep the machine identity it was created with). */
+    readonly only?: AnisetteServer
     readonly signal?: AbortSignal
   }): Promise<AnisetteData>
   /**
@@ -140,6 +142,11 @@ export type ResumeServices = {
   readonly accounts: AccountStore
   readonly tokens: AppTokenService
   readonly signIn: SignInService
+  /**
+   * Fork: checks that the session's anisette server answers; throws `apple.session_expired` when it doesn't, so a
+   * run signs in again on a server that works instead of mixing machine identities mid-run.
+   */
+  readonly checkSessionServer?: (session: AppleSession) => Promise<void>
 }
 
 export type Resync = (

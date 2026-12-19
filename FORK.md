@@ -27,6 +27,7 @@ On iOS 27 (tested on 27.2.1, iPhone 17 Pro):
 | Update checks look at this fork's releases. Version `…-cj.N`. | `apps/desktop/electron-builder.yml`, `apps/desktop/package.json` |
 | Linux launcher and build/install script. | `scripts/fork/` |
 | An app whose entitlements ask for HealthKit gets the HealthKit capability (`HK421J6T7P`) turned on for its App ID before its profile is downloaded, so the profile grants `com.apple.developer.healthkit`. Upstream only turns on App Groups, so the signer dropped HealthKit and the app could never ask for Health access. Free accounts may use HealthKit. | `packages/signer/src/domain/sideload/`, `packages/apple/src/application/developer/` |
+| `noop-pull`: copies the NOOP app's database and raw archive off the phone over the Wi-Fi tunnel, read-only, using a remote pairing file and usbmuxd's pair record (run with `pnpm --filter @ipaforge/desktop noop-pull`). The device handle gains `openAppFiles` for an app's container or Documents. | `apps/desktop/scripts/noop-pull.ts`, `packages/device/src/application/handle.ts` |
 
 ## Pair an iOS 27 device for Wi-Fi
 

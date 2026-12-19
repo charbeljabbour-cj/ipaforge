@@ -15,6 +15,7 @@
     "apple-probe": "tsx scripts/apple-probe.ts",
     "catalog-probe": "tsx scripts/catalog-probe.ts",
     "install-probe": "tsx scripts/install-probe.ts",
+    "noop-pull": "tsx scripts/noop-pull.ts",
     "dist": "electron-vite build && electron-builder --publish never"
   },
   "devDependencies": {

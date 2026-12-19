@@ -31,7 +31,8 @@ const bytesAt = (
   return value
 }
 
-const recordFrom = (bytes: Uint8Array): Uint8Array => {
+/** The secret-store record for a remote pairing file in idevice/SideStore layout. */
+export const recordFrom = (bytes: Uint8Array): Uint8Array => {
   const dict = parsePlist(bytes)
   if (!isPlistDict(dict)) throw new Error('not a plist dict')
   const identifier = dict.identifier

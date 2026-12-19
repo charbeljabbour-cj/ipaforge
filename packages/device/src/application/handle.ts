@@ -24,7 +24,11 @@ import {
   checkRemotePairing,
   ensureRemotePairing
 } from '@device/application/remote-pairing.ts'
-import { openAfc, revealDeveloperMode } from '@device/application/services.ts'
+import {
+  openAfc,
+  openAppContainer,
+  revealDeveloperMode
+} from '@device/application/services.ts'
 import type {
   AppFileStatus,
   AppFileTarget,
@@ -45,6 +49,7 @@ import type {
   UsbmuxDevice
 } from '@device/domain/types.ts'
 import type { AfcClient } from '@device/infrastructure/afc/types.ts'
+import type { ContainerMode } from '@device/infrastructure/house-arrest/client.ts'
 import type { InstalledApp } from '@device/infrastructure/installation-proxy/apps.ts'
 import type { ApplicationType } from '@device/infrastructure/installation-proxy/types.ts'
 import type { FileSource } from '@ipaforge/kernel'
@@ -87,6 +92,11 @@ export type DeviceHandle = {
   revealDeveloperMode(): Promise<void>
   /** The device's media file system (`/var/mobile/Media`, incl. `PublicStaging`). Close it when done. */
   openMedia(): Promise<AfcClient>
+  /**
+   * Fork: an app's container (`container`, needs a development-signed app) or its `documents`, for reading files
+   * out of it. Close it when done.
+   */
+  openAppFiles(bundleId: string, mode: ContainerMode): Promise<AfcClient>
   /** Lets SideStore and other on-device tools reach lockdownd over Wi-Fi/VPN. Needs a passcode on the device. */
   enableWifiDebugging(): Promise<void>
   /**
@@ -127,6 +137,8 @@ export const createDeviceHandle = (
   pairingFileData: () => pairingFileData(session),
   revealDeveloperMode: () => revealDeveloperMode(ctx, session),
   openMedia: () => openAfc(ctx, session),
+  openAppFiles: (bundleId, mode) =>
+    openAppContainer(ctx, session, bundleId, mode),
   enableWifiDebugging: () => session.enableWifiDebugging(),
   remotePairing: (options) => ensureRemotePairing(ctx, session, options),
   checkRemotePairing: () => checkRemotePairing(ctx, session),

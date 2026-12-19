@@ -23,6 +23,10 @@ import electronUpdater from 'electron-updater'
 
 import { createFileDownloadStore } from '@desktop/main/adapters/file-download-store.ts'
 import { createNodeHttpClient } from '@desktop/main/adapters/http-client.ts'
+import {
+  controlSocketPath,
+  serveControl
+} from '@desktop/main/control/serve-control.ts'
 import { createDesktopEngine } from '@desktop/main/engine.ts'
 import { importRemotePairings } from '@desktop/main/import-remote-pairing.ts'
 import { createMainLogging, type MainLogging } from '@desktop/main/logger.ts'
@@ -61,6 +65,19 @@ const createEngineConnector = ({ logger, logs }: MainLogging) => {
     http: createNodeHttpClient(),
     store: createFileDownloadStore(join(dataDir, 'downloads'))
   })
+  // Fork: the same Engine on a private Unix socket, for scripts/ipaforge-ctl.ts. IPAFORGE_CONTROL=0 turns it off.
+  if (process.platform !== 'win32' && process.env.IPAFORGE_CONTROL !== '0')
+    serveControl({
+      engine,
+      resolveIpa,
+      logs,
+      logger,
+      path: controlSocketPath(process.env, dataDir)
+    }).catch((error: unknown) =>
+      logger.warn('the control socket did not start', {
+        cause: error instanceof Error ? error.message : String(error)
+      })
+    )
 
   return (contents: WebContents) =>
     serveEngine(contents, {

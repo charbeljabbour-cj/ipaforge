@@ -1,6 +1,6 @@
 {
   "name": "@ipaforge/desktop",
-  "version": "0.1.0-alpha.9-cj.2",
+  "version": "0.1.0-alpha.9-cj.3",
   "license": "AGPL-3.0-or-later",
   "private": true,
   "type": "module",
@@ -16,6 +16,7 @@
     "catalog-probe": "tsx scripts/catalog-probe.ts",
     "install-probe": "tsx scripts/install-probe.ts",
     "noop-pull": "tsx scripts/noop-pull.ts",
+    "ctl": "tsx scripts/ipaforge-ctl.ts",
     "dist": "electron-vite build && electron-builder --publish never"
   },
   "devDependencies": {
